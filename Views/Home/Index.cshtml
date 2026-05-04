@@ -1,0 +1,65 @@
+﻿@model List<ConcertWebApp.Models.ConcertSummaryDto>
+
+<body class="bg-dark text-light">
+
+    <div class="container py-4">
+
+        <h2 class="mb-4">Concert Diary</h2>
+
+        <form method="get" class="mb-4">
+            <label class="form-label">Filter by Band</label>
+
+            <select name="band"
+                    class="form-select bg-secondary text-light border-0"
+                    onchange="this.form.submit()">
+
+                <option value="">-- All Bands --</option>
+
+                @foreach (var band in (List<string>)ViewBag.Bands)
+                {
+                    <option value="@band"
+                            selected="@(ViewBag.SelectedBand == band)">
+                        @band
+                    </option>
+                }
+            </select>
+        </form>
+
+        <div class="row g-4">
+            @foreach (var concert in Model)
+            {
+                <div class="col-md-6 col-lg-4">
+                    <div class="card h-100 bg-secondary text-light shadow-sm border-0 rounded-4">
+
+                        <div class="card-body d-flex flex-column">
+
+                            <h5 class="card-title fw-bold">
+                                @concert.HeadlinerName
+                            </h5>
+
+                            <p class="card-text mb-1">
+                                <strong>📍</strong> @concert.CityName
+                            </p>
+
+                            <p class="card-text mb-3">
+                                <strong>📅</strong> @concert.Date.ToShortDateString()
+                            </p>
+
+                            <div class="mt-auto">
+                                <a asp-action="Details"
+                                   asp-route-id="@concert.Id"
+                                   class="btn btn-outline-light btn-sm w-100 rounded-pill">
+                                    View Details
+                                </a>
+                            </div>
+
+                        </div>
+
+                    </div>
+                </div>
+            }
+        </div>
+
+    </div>
+
+</body>
