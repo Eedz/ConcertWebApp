@@ -1,0 +1,29 @@
+[
+  {
+    "id": 1,
+    "name": "The Drink",
+    "city": {
+      "id": 1,
+      "name": "London",
+      "country": "Canada"
+    }
+  },
+  {
+    "id": 2,
+    "name": "John Labatt Centre",
+    "city": {
+      "id": 1,
+      "name": "London",
+      "country": "Canada"
+    }
+  },
+  {
+    "id": 3,
+    "name": "Kool Haus",
+    "city": {
+      "id": 2,
+      "name": "Toronto",
+      "country": "Canada"
+    }
+  }
+]

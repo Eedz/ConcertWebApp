@@ -58,4 +58,46 @@ public class HomeController : Controller
 
         return View(concert);
     }
+
+    // POST: Handle submission
+    [HttpGet]
+    public async Task<IActionResult> Create()
+    {
+        var bands = await _service.GetBands();
+        ViewBag.Bands = bands
+        .Select(b => new { b.Id, b.Name })
+        .ToList();
+
+        var venues = await _service.GetVenues();
+        ViewBag.Venues = venues
+            .Select(v => new { v.Id, v.Name })
+            .ToList();
+
+        return View();
+    }
+
+    // POST: Handle submission
+    [HttpPost]
+    public async Task<IActionResult> Create(CreateConcertDto dto)
+    {
+        if (!ModelState.IsValid)
+        {
+            var bands = await _service.GetBands();
+            ViewBag.Bands = bands
+            .Select(b => new { b.Id, b.Name })
+            .ToList();
+
+            var venues = await _service.GetVenues();
+            ViewBag.Venues = venues
+                .Select(v => new { v.Id, v.Name })
+                .ToList();
+
+            return View(dto);
+        }
+
+        // Save to DB
+        await _service.CreateConcert(dto);
+
+        return RedirectToAction("Index");
+    }
 }

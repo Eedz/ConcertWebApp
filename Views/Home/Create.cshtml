@@ -1,0 +1,67 @@
+﻿@model ConcertWebApp.Models.CreateConcertDto
+
+<div class="container py-4 text-light">
+
+    <h2 class="mb-4">Add Concert</h2>
+
+    <form asp-action="Create" method="post">
+
+        <!-- Headliner -->
+        <div class="mb-3">
+            <label class="form-label">Headliner</label>
+            <select name="HeadlinerID" class="form-select">
+                <option value="">-- Select Headliner --</option>
+                @foreach (var band in ViewBag.Bands)
+                {
+                    <option value="@band.Id">@band.Name</option>
+                }
+            </select>
+        </div>
+
+        <!-- Supporting Bands -->
+        <div class="mb-3">
+            <label class="form-label">Supporting Bands</label>
+            <select asp-for="SupportIDs"
+                    class="form-select"
+                    multiple size="5">
+                @foreach (var band in ViewBag.Bands)
+                {
+                    <option value="@band.Id">@band.Name</option>
+                }
+            </select>
+            <small class="text-muted">Hold Ctrl (or Cmd) to select multiple</small>
+        </div>
+
+        <!-- Date -->
+        <div class="mb-3">
+            <label class="form-label">Date</label>
+            <input asp-for="Date" type="date" class="form-control" />
+        </div>
+
+        <!-- Venue -->
+        <div class="mb-3">
+            <label class="form-label">Venue</label>
+            <select asp-for="VenueID" class="form-select">
+                <option value="">-- Select Venue --</option>
+                @foreach (var venue in ViewBag.Venues)
+                {
+                    <option value="@venue.Id">@venue.Name</option>
+                }
+            </select>
+        </div>
+
+        <!-- Souvenirs -->
+        <div class="mb-3">
+            <label class="form-label">Souvenirs</label>
+            <input asp-for="SouvenirIDs"
+                   class="form-control"
+                   placeholder="e.g. T-shirt, poster, vinyl" />
+        </div>
+
+        <button type="submit" class="btn btn-primary rounded-pill">
+            Save Concert
+        </button>
+
+    </form>
+
+</div>

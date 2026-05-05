@@ -2,26 +2,97 @@
     For more information on enabling MVC for empty projects, visit https://go.microsoft.com/fwlink/?LinkID=397860
 *@
 
+@model ConcertWebApp.Models.ConcertDto
 
-@{
-    @model ConcertWebApp.Models.ConcertDto
+<div class="container py-4 text-light">
 
-    <h2>@Model.Headliner.Name</h2>
+    <!-- Header -->
+    <div class="mb-4">
+        <h2 class="fw-bold">@Model.Headliner.Name</h2>
 
-    <p><strong>Date:</strong> @Model.Date.ToLongDateString()</p>
-    <p><strong>Venue:</strong> @Model.Venue.Name</p>
-    <p><strong>City:</strong> @Model.Venue.City.Name, @Model.Venue.City.Country</p>
-
-    <h3>Supporting Acts</h3>
-
-    <ul>
-        @foreach (var act in Model.Supports)
+        @if (!string.IsNullOrEmpty(Model.TourName))
         {
-            <li>@act.Name</li>
+            <div class="text-muted">@Model.TourName</div>
         }
-    </ul>
+    </div>
 
-    <br />
+    <!-- Main Card -->
+    <div class="card bg-secondary text-light border-0 rounded-4 shadow-sm">
 
-    <a asp-action="Index">Back to list</a>
-}
+        <!-- Optional Map -->
+        <div class="ratio ratio-16x9">
+            <iframe class="rounded-top"
+                    style="border:0"
+                    loading="lazy"
+                    allowfullscreen
+                    src="https://www.google.com/maps?q=@(Model.Venue.Name)&output=embed">
+            </iframe>
+        </div>
+
+        <div class="card-body">
+
+            <!-- Date & Venue -->
+            <div class="mb-3">
+                <div><strong>📅 Date:</strong> @Model.Date.ToLongDateString()</div>
+                <div><strong>📍 Venue:</strong> @Model.Venue.Name</div>
+            </div>
+
+            <!-- Supporting Bands -->
+            <div class="mb-3">
+                <strong>🎸 Supporting Bands:</strong>
+
+                @if (Model.Supports != null && Model.Supports.Any())
+                {
+                    <ul class="mb-0 mt-1">
+                        @foreach (var band in Model.Supports)
+                        {
+                            <li>@band.Name</li>
+                        }
+                    </ul>
+                }
+                else
+                {
+                    <div class="text-muted">None</div>
+                }
+            </div>
+
+            <!-- Souvenirs -->
+            <div class="mb-3">
+                <strong>🛍️ Souvenirs:</strong>
+
+                @if (Model.Souvenirs != null && Model.Souvenirs.Any())
+                {
+                    <ul class="mb-0 mt-1">
+                        @foreach (var item in Model.Souvenirs)
+                        {
+                            <li>@item.Name</li>
+                        }
+                    </ul>
+                }
+                else
+                {
+                    <div class="text-muted">None</div>
+                }
+            </div>
+
+            <!-- Notes -->
+            @if (!string.IsNullOrWhiteSpace(Model.Notes))
+            {
+                <div class="mb-3">
+                    <strong>📝 Notes:</strong>
+                    <div class="mt-1">@Model.Notes</div>
+                </div>
+            }
+
+        </div>
+
+        <!-- Footer -->
+        <div class="card-footer bg-transparent border-0 text-end">
+            <a asp-action="Index" class="btn btn-outline-light btn-sm rounded-pill">
+                Back to List
+            </a>
+        </div>
+
+    </div>
+
+</div>

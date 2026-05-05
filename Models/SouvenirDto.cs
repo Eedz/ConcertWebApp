@@ -4,8 +4,14 @@
     {
         public int Id { get; set; }
 
-        public string Name { get; set; } = string.Empty;
+        public SouvenirTypeDto? Name { get; set; }
 
         public decimal? Price { get; set; }
+    }
+
+    public class SouvenirTypeDto
+    {
+        public int Id { get; set; }
+        public string? Name { get; set; }
     }
 }

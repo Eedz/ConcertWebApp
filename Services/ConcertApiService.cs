@@ -45,4 +45,20 @@ public class ConcertApiService : IConcertService
         return await _httpClient
             .GetFromJsonAsync<ConcertDto>($"api/concerts/{id}");
     }
+
+    public async Task<bool> CreateConcert(CreateConcertDto dto)
+    {
+        var response = await _httpClient.PostAsJsonAsync("api/concerts", dto);
+        return response.IsSuccessStatusCode;
+    }
+
+    public async Task<List<BandDto>> GetBands()
+    {
+        throw new NotImplementedException();
+    }
+
+    public async Task<List<VenueDto>> GetVenues()
+    {
+        throw new NotImplementedException();
+    }
 }

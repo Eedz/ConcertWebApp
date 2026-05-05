@@ -25,6 +25,10 @@
             </select>
         </form>
 
+        <a asp-action="Create" class="btn btn-success mb-3 rounded-pill">
+            + Add Concert
+        </a>
+
         <div class="row g-4">
             @foreach (var concert in Model)
             {
