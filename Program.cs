@@ -1,4 +1,4 @@
-using ConcertWebApp.Data;
+
 using ConcertWebApp.Services;
 
 var builder = WebApplication.CreateBuilder(args);
@@ -27,7 +27,5 @@ app.UseRouting();
 app.MapControllerRoute(
     name: "default",
     pattern: "{controller=Home}/{action=Index}/{id?}");
-
-DbInitializer.Initialize();
 
 app.Run();
