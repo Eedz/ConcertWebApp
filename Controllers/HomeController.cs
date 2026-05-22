@@ -97,4 +97,36 @@ public class HomeController : Controller
 
         return RedirectToAction("Index");
     }
+
+
+    [HttpGet]
+    public async Task<IActionResult> Edit(int id)
+    {
+        var venues = await _service.GetConcertsAsync(); 
+        var venue = venues.FirstOrDefault(v => v.ID == id);
+
+        if (venue == null)
+            return NotFound();
+
+        return View(venue);
+    }
+
+    // POST: /Concerts/Edit/5
+    [HttpPost]
+    [ValidateAntiForgeryToken]
+    public async Task<IActionResult> Edit(ConcertDto concert)
+    {
+        if (!ModelState.IsValid)
+            return View(concert);
+
+        var concerts = await _service.GetConcertsAsync();
+        var existingConcert = concerts.FirstOrDefault(v => v.ID == concert.ID);
+
+        if (existingConcert == null)
+            return NotFound();
+
+        //_service.UpdateConcert(existingConcert);
+
+        return RedirectToAction(nameof(Index));
+    }
 }
