@@ -1,0 +1,37 @@
+﻿@*
+    For more information on enabling MVC for empty projects, visit https://go.microsoft.com/fwlink/?LinkID=397860
+*@
+
+@{
+    @model IEnumerable<ConcertWebApp.Models.VenueDto>
+
+    <h1>Venues</h1>
+
+    <p>
+        <a asp-action="Create">Create Venue</a>
+    </p>
+
+    <table class="table">
+        <thead>
+            <tr>
+                <th>Name</th>
+                <th>City</th>
+                <th></th>
+            </tr>
+        </thead>
+        <tbody>
+            @foreach (var venue in Model)
+            {
+                <tr>
+                    <td>@venue.Name</td>
+                    <td>@venue.City.Name</td>
+                    <td>
+                        <a asp-action="Details" asp-route-id="@venue.Id">
+                            Details
+                        </a>
+                    </td>
+                </tr>
+            }
+        </tbody>
+    </table>
+}
