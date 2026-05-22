@@ -2,98 +2,153 @@
 using System.Net.Http.Json;
 using System.Text.Json;
 using ConcertWebApp.Models;
+using Microsoft.Data.Sqlite;
+using Dapper;
 
 namespace ConcertWebApp.Services;
 
 public class ConcertLocalService : IConcertService
 {
-    
+
+    private const string ConnectionString = "Data Source=app.db";
 
     public ConcertLocalService()
     {
         
     }
 
+    private SqliteConnection GetConnection()
+    {
+        return new SqliteConnection(ConnectionString);
+    }
+
     public async Task<List<ConcertSummaryDto>> GetConcertSummariesAsync(string? band)
     {
-        var json = await File.ReadAllTextAsync("Data/concerts.json");
-        var concerts = JsonSerializer.Deserialize<List<ConcertSummaryDto>>(json, new JsonSerializerOptions() { PropertyNameCaseInsensitive = true })
-                           ?? new List<ConcertSummaryDto>();
+        using var connection = GetConnection();
 
-        if (string.IsNullOrWhiteSpace(band))
-            return concerts;
+        string sql = @"SELECT Id, Date, B.Name AS HeadlinerName, V.Name AS VenueName, V.City AS CityName " +
+                    "FROM Concerts C LEFT JOIN Bands B ON C.HeadlinerID = B.ID LEFT JOIN Venues V ON C.VenueId = V.Id ORDER BY Date DESC;";
 
-        return concerts
-            .Where(c =>
-                c.HeadlinerName.Contains(band, StringComparison.OrdinalIgnoreCase))
-                //|| c.SupportingActs.Any(a =>
-                //    a.Contains(band, StringComparison.OrdinalIgnoreCase)))
-            .ToList();
+        var results = await connection.QueryAsync<ConcertSummaryDto>(sql);
+
+        return results.ToList();
     }
 
     public async Task<List<ConcertDto>> GetConcertsAsync()
     {
-        var json = await File.ReadAllTextAsync("Data/concerts.json");
-        var concerts = JsonSerializer.Deserialize<List<ConcertDto>>(json, new JsonSerializerOptions() { PropertyNameCaseInsensitive = true})
-                           ?? new List<ConcertDto>();
+        using var connection = GetConnection();
 
-        if (concerts == null)
-            return new List<ConcertDto>();
-        else
+        string sql = @"SELECT C.Id, Date, TourName, Notes, " +
+                    "HeadlinerId, HeadlinerId AS Id, B.Name, " +
+                    "VenueId, VenueId AS Id, V.Name, " +
+                    "V.City, V.City AS Name " +
+                    "FROM Concerts C LEFT JOIN Bands B ON C.HeadlinerID = B.ID LEFT JOIN Venues V ON C.VenueId = V.Id ORDER BY Date DESC;";
+
+        var results = await connection.QueryAsync<ConcertDto, BandDto, VenueDto, CityDto, ConcertDto>(
+        sql, (concert, headliner, venue, city) =>
         {
-            var sorted = concerts.OrderByDescending(x => x.Date).ToList();
-            return sorted;
-        }
+            concert.Headliner = headliner;  
+            concert.Venue = venue;
+            concert.Venue.City = city;
+            return concert;
+        },splitOn: "HeadlinerId, VenueId, City" );
+            
+
+        return results.ToList();
     }
 
     public async Task<ConcertDto?> GetConcertDetailsAsync(int id)
     {
-        var json = await File.ReadAllTextAsync("Data/concerts.json");
-        var concerts = JsonSerializer.Deserialize<List<ConcertDto>>(json, new JsonSerializerOptions() { PropertyNameCaseInsensitive = true })
-                           ?? new List<ConcertDto>();
+        using var connection = GetConnection();
+
+        string sql = @"SELECT C.Id, Date, TourName, Notes, " +
+                    "HeadlinerId, HeadlinerId AS Id, B.Name, " +
+                    "VenueId, VenueId AS Id, V.Name, " + 
+                    "V.City, V.City AS Name " +
+                    "FROM Concerts C LEFT JOIN Bands B ON C.HeadlinerID = B.ID LEFT JOIN Venues V ON C.VenueId = V.Id WHERE C.Id = @id;";
+        var parameters = new { id };
+        var results = await connection.QueryAsync<ConcertDto, BandDto, VenueDto, CityDto, ConcertDto>(
+        sql, (concert, headliner, venue, city) =>
+        {
+            concert.Headliner = headliner;
+            concert.Venue = venue;
+            concert.Venue.City = city;
+            return concert;
+        }, parameters, splitOn: "HeadlinerId, VenueId, City");
 
 
-
-        return concerts.FirstOrDefault(x => x.ID == id);
+        return results.FirstOrDefault();
     }
 
     public async Task<bool> CreateConcert(CreateConcertDto dto)
     {
-        var json = await File.ReadAllTextAsync("Data/concerts.json");
-        var concerts = JsonSerializer.Deserialize<List<ConcertDto>>(json, new JsonSerializerOptions() { PropertyNameCaseInsensitive = true })
-                           ?? new List<ConcertDto>();
-        // Assign a new ID (simple increment based on existing max ID)
-        dto.ID = concerts.Any() ? concerts.Max(c => c.ID) + 1 : 1;
-        var entity = new ConcertDto
+        using var connection = GetConnection();
+
+        await connection.OpenAsync();
+
+        using var transaction = connection.BeginTransaction();
+
+        try
         {
-            ID = dto.ID,
-            Date = dto.Date,
-            TourName = dto.TourName,
-            Headliner = new BandDto { Id = dto.HeadlinerID }, // In a real app, you'd look up the full band details
-            Supports = dto.SupportIDs.Select(id => new BandDto { Id = id }).ToList(),
-            Souvenirs = dto.SouvenirIDs.Select(id => new SouvenirDto { Id = id }).ToList(),
-            Venue = new VenueDto { Id = dto.VenueID }, // Similarly, you'd look up the venue details
-            Notes = dto.Notes
-        };
-        concerts.Add(entity);
-        var updatedJson = JsonSerializer.Serialize(concerts, new JsonSerializerOptions() { WriteIndented = true });
-        await File.WriteAllTextAsync("Data/concerts.json", updatedJson);
-        return true;
+            string concertSql = @"INSERT INTO Concerts 
+                (TourName, HeadlinerId, VenueId, Date, Notes) 
+            VALUES 
+                (@TourName, @HeadlinerId, @VenueId, @Date, @Notes);";
+
+            var concertParameters = new
+            {
+                TourName = dto.TourName,
+                HeadlinerId = dto.HeadlinerID,
+                VenueId = dto.VenueID,
+                Date = dto.Date,
+                Notes = dto.Notes
+            };
+
+            await connection.ExecuteAsync(concertSql, concertParameters, transaction);
+
+            string supportSql = @"INSERT INTO ConcertSupports (BandId) VALUES (@BandId);";
+
+            foreach (var id in dto.SupportIDs)
+            {
+                await connection.ExecuteAsync(supportSql, new { BandId = id }, transaction);
+            }
+
+            transaction.Commit();
+
+            return true;
+        }
+        catch
+        {
+            transaction.Rollback();
+            return false;
+        }
     }
 
     public async Task<List<BandDto>> GetBands()
     {
-        var json = await File.ReadAllTextAsync("Data/bands.json");
-        var bands = JsonSerializer.Deserialize<List<BandDto>>(json, new JsonSerializerOptions() { PropertyNameCaseInsensitive = true })
-                           ?? new List<BandDto>();
-        return bands;
+        using var connection = GetConnection();
+
+        var results = await connection.QueryAsync<BandDto>(@"
+        SELECT Id, Name, CountryOfOrigin FROM Bands
+        ORDER BY Name
+        ");
+
+        return results.ToList();
     }
 
     public async Task<List<VenueDto>> GetVenues()
     {
-        var json = await File.ReadAllTextAsync("Data/venues.json");
-        var venues = JsonSerializer.Deserialize<List<VenueDto>>(json, new JsonSerializerOptions() { PropertyNameCaseInsensitive = true })
-                           ?? new List<VenueDto>();
-        return venues;
+        using var connection = GetConnection();
+
+        var results = await connection.QueryAsync<VenueDto, CityDto, VenueDto>(@"
+        SELECT V.Id, Name, City, City AS Name  FROM Venues AS V
+        ORDER BY Name
+        ", (venue, city) =>
+        {
+            venue.City = city;
+            return venue;
+        }, splitOn: "City");
+
+        return results.ToList();
     }
 }
