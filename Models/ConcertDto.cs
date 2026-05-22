@@ -30,7 +30,7 @@
 
         public List<int> SouvenirIDs { get; set; } = new();
 
-        public int VenueID { get; set; } = new();
+        public int VenueID { get; set; }
         public string? Notes { get; set; }
     }
 }
