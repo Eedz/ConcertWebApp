@@ -1,6 +1,6 @@
 ﻿@model ConcertWebApp.Models.CreateConcertDto
 
-<div class="container py-4 text-light">
+<div class="container py-4 text-light bg-dark">
 
     <h2 class="mb-4">Add Concert</h2>
 
@@ -52,10 +52,11 @@
 
         <!-- Souvenirs -->
         <div class="mb-3">
-            <label class="form-label">Souvenirs</label>
-            <input asp-for="SouvenirIDs"
-                   class="form-control"
-                   placeholder="e.g. T-shirt, poster, vinyl" />
+            <label class="form-label">Notes</label>
+            <input asp-for="Notes"
+                   class="form-control" />
+                
+                   
         </div>
 
         <button type="submit" class="btn btn-primary rounded-pill">
