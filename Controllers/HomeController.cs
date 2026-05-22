@@ -32,20 +32,17 @@ public class HomeController : Controller
         ViewBag.SelectedBand = band;
 
         // Create distinct band list for dropdown
-        var bands = concerts
-            .Select(c => c.Headliner.Name)
-            .Distinct()
-            .OrderBy(b => b)
-            .ToList();
+        var bands = await _service.GetBands();
+        ViewBag.Bands = bands.Select(x => x.Name).ToList();
 
-        ViewBag.Bands = bands;
         var summaries = concerts.Select(x => new ConcertSummaryDto()
         {
             Id = x.ID,
             HeadlinerName = x.Headliner.Name,
             Date = x.Date,
+            VenueName = x.Venue.Name,
             CityName = $"{x.Venue.City.Name}, {x.Venue.City.Country}"
-        });
+        }).OrderByDescending(x=>x.Date);
         return View(summaries.ToList());
     }
 
